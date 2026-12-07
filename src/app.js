@@ -14,6 +14,7 @@ import {
   parentRouter,
   privateAuthRouter,
   publicAuthRouter,
+  referenceRouter,
   sessionRouter,
   studentRouter,
   userRouter,
@@ -51,6 +52,7 @@ export function createApp() {
   app.use('/api/admissions', admissionRouter);
   app.use('/api/sessions', sessionRouter);
   app.use('/api/coverage-points', coverageRouter);
+  app.use('/api/reference-script', referenceRouter);
   app.use('/api/follow-ups', followUpRouter);
   app.use('/api/analytics', analyticsRouter);
 

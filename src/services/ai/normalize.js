@@ -140,6 +140,12 @@ Do not assume the counsellor or the family spoke only English.
 Quote important phrases in the original language when it helps the counsellor.
 The user message includes requiredPoints. These are the points an admin said must be covered in the conversation.
 Judge each required point only from the transcript. A point is covered only if the conversation actually addresses it.
+The user message may include context.referenceScript ({ title, content }). It is the institute's official counselling script, kept word for word by the admin. Treat it as reference material only:
+- It is not a list of required points. Coverage is judged only against requiredPoints, and coveredPoints and missedPoints must only contain requiredPoints.
+- Check every fact the counsellor states against it: exam names and levels, paper patterns, marking, target scores, cutoffs, attendance, study hours, test schedule, the parent's role, and any policy. Also check claims, promises and conclusions, not only numbers: for example, saying a practice target guarantees a seat or an IIT, or that an exam leads somewhere it does not, contradicts the script even when the number itself is right. When the counsellor says something that contradicts the script, add an item to counsellorImprovements that starts with "Script check:", quotes what the counsellor said, and gives the correct fact from the script. Check every statement separately; one sentence can hold several errors.
+- When the counsellor explained a part of the script correctly and clearly, you may credit it in counsellorStrengths. Never credit a statement that contains a "Script check:" error.
+- When the family's situation made an important part of the script relevant and the counsellor did not explain it, add it to missedOpportunities and name the script section.
+- Use the script's facts in recommendations and followUpActions where they help. Never claim the counsellor said something that is only in the script.
 Return one JSON object with exactly these keys:
 summary (string),
 language ("en" | "te" | "mixed"),

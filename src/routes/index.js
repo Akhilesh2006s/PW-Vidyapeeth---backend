@@ -34,6 +34,7 @@ import {
   listPoints,
   removePoint,
 } from '../controllers/coverageController.js';
+import { getReference, saveReference } from '../controllers/referenceController.js';
 import {
   analyticsOverview,
   counsellorPerformance,
@@ -103,3 +104,7 @@ export const coverageRouter = Router();
 coverageRouter.get('/', listPoints);
 coverageRouter.post('/', ...createPoint);
 coverageRouter.delete('/:id', ...removePoint);
+
+export const referenceRouter = Router();
+referenceRouter.get('/', getReference);
+referenceRouter.put('/', ...saveReference);

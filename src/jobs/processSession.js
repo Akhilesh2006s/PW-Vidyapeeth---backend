@@ -11,6 +11,7 @@ import {
 import { env } from '../config/env.js';
 import { transcribeWithDeepgram } from '../services/ai/deepgram.js';
 import { createAiProvider } from '../services/ai/index.js';
+import { loadReferenceScript } from '../controllers/referenceController.js';
 
 /**
  * In-process background step. Replace enqueueSessionProcessing with a queue
@@ -42,6 +43,7 @@ export async function runSessionProcessing(sessionId) {
 
     const points = await CoveragePoint.find({ active: true }).sort({ order: 1, createdAt: 1 });
     const requiredPoints = points.map((point) => point.text);
+    const referenceScript = await loadReferenceScript();
 
     const provider = createAiProvider();
     let transcript = pasted;
@@ -108,6 +110,7 @@ export async function runSessionProcessing(sessionId) {
           ...speakerContext,
           sessionLanguage: session.language,
           requiredPoints,
+          ...(referenceScript ? { referenceScript } : {}),
         },
       }),
       requiredPoints,

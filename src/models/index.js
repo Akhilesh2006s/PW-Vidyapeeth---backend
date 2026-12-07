@@ -276,3 +276,15 @@ const coveragePointSchema = new mongoose.Schema(
 );
 
 export const CoveragePoint = mongoose.model('CoveragePoint', coveragePointSchema);
+
+const referenceScriptSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, unique: true, default: 'default' },
+    title: { type: String, trim: true, default: '' },
+    content: { type: String, default: '' },
+    updatedByName: { type: String, trim: true, default: '' },
+  },
+  { timestamps: true, collection: 'reference_scripts' },
+);
+
+export const ReferenceScript = mongoose.model('ReferenceScript', referenceScriptSchema);
