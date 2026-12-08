@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
-import { ANALYSIS_SYSTEM_PROMPT, SPEAKER_SYSTEM_PROMPT, mapDetectedLanguage, normalizeAnalysis, speakerTurns } from './normalize.js';
+import { ANALYSIS_SYSTEM_PROMPT, REGISTRATION_PROMPT, SPEAKER_SYSTEM_PROMPT, mapDetectedLanguage, normalizeAnalysis, speakerTurns } from './normalize.js';
 
 async function readError(response) {
   const body = await response.text();
@@ -114,7 +114,7 @@ export class OpenAiProvider {
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: ANALYSIS_SYSTEM_PROMPT },
+          { role: 'system', content: ANALYSIS_SYSTEM_PROMPT + (context.voiceRegistration ? '\n' + REGISTRATION_PROMPT : '') },
           {
             role: 'user',
             content: JSON.stringify({

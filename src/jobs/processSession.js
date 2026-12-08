@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { extractRegistration } from '../services/ai/registration.js';
 import { AppError } from '../utils/AppError.js';
 import {
   AiAnalysis,
@@ -108,6 +109,7 @@ export async function runSessionProcessing(sessionId) {
         language: session.language,
         context: {
           ...speakerContext,
+          ...(session.voiceRegistration ? { voiceRegistration: true } : {}),
           sessionLanguage: session.language,
           requiredPoints,
           ...(referenceScript ? { referenceScript } : {}),
@@ -115,6 +117,13 @@ export async function runSessionProcessing(sessionId) {
       }),
       requiredPoints,
     );
+
+    if (session.voiceRegistration && session.registrationStatus !== 'confirmed') {
+      const extracted = !transcript.isPlaceholder && !analysisResult.isPlaceholder
+        ? extractRegistration(analysisResult.registration, transcript.text) : {};
+      session.registrationExtract = extracted;
+      session.registrationStatus = Object.keys(extracted).length ? 'review' : 'unavailable';
+    }
 
     const analysis = await AiAnalysis.findOneAndUpdate(
       { session: session._id },

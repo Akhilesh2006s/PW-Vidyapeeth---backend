@@ -18,6 +18,7 @@ import {
 } from '../controllers/recordsController.js';
 import {
   createSession,
+  confirmVoiceRegistration,
   getAnalysis,
   getSession,
   getTranscript,
@@ -88,6 +89,7 @@ sessionRouter.post('/:id/text', ...submitText);
 sessionRouter.delete('/:id/audio', ...removeAudio);
 sessionRouter.get('/:id/audio', ...streamAudio);
 sessionRouter.post('/:id/process', ...processSession);
+sessionRouter.post('/:id/registration/confirm', ...confirmVoiceRegistration);
 sessionRouter.get('/:id/transcript', ...getTranscript);
 sessionRouter.get('/:id/analysis', ...getAnalysis);
 

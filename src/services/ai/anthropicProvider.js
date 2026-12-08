@@ -1,6 +1,6 @@
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
-import { ANALYSIS_SYSTEM_PROMPT, SPEAKER_SYSTEM_PROMPT, normalizeAnalysis, speakerTurns } from './normalize.js';
+import { ANALYSIS_SYSTEM_PROMPT, REGISTRATION_PROMPT, SPEAKER_SYSTEM_PROMPT, normalizeAnalysis, speakerTurns } from './normalize.js';
 
 function extractJson(text) {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -88,7 +88,7 @@ export class AnthropicProvider {
         model: env.ai.analysisModel,
         max_tokens: 8000,
         thinking: { type: 'disabled' },
-        system: `${ANALYSIS_SYSTEM_PROMPT}\nReturn only the JSON object. Do not wrap it in markdown.`,
+        system: `${ANALYSIS_SYSTEM_PROMPT}${context.voiceRegistration ? "\n" + REGISTRATION_PROMPT : ""}\nReturn only the JSON object. Do not wrap it in markdown.`,
         messages: [
           {
             role: 'user',

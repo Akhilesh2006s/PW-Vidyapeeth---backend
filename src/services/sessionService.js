@@ -47,8 +47,8 @@ export async function getSessionBundle(req, id) {
 
 export async function createSession(req, body) {
   if (!req.counsellor) throw new AppError('A counsellor profile is required to start a session', 403);
-  const studentName = String(body.studentName || '').trim();
-  const parentName = String(body.parentName || '').trim();
+  const studentName = body.voiceRegistration ? 'Pending student' : String(body.studentName || '').trim();
+  const parentName = body.voiceRegistration ? 'Pending parent' : String(body.parentName || '').trim();
   const parent = body.parentId ? await Parent.findById(body.parentId) : null;
   if (body.parentId && !parent) throw new AppError('Parent not found', 404);
   const student = body.studentId ? await Student.findById(body.studentId) : null;
@@ -74,6 +74,8 @@ export async function createSession(req, body) {
     language: body.language || 'mixed',
     title: body.title || `Counselling · ${studentName}`,
     notes: body.notes || '',
+    voiceRegistration: Boolean(body.voiceRegistration),
+    recordingConsentAt: body.voiceRegistration && body.recordingConsent ? new Date() : null,
     status: 'in_progress',
     startedAt: new Date(),
   });
@@ -91,6 +93,7 @@ export async function updateSession(req, id, body) {
 export async function saveAudio(req, id, file, durationSeconds) {
   const session = await loadSession(req, id);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
+  if (session.voiceRegistration && session.registrationStatus === 'confirmed') throw new AppError('Registration already confirmed; create a new session for a new recording',409);
   if (!file) throw new AppError('Recording file is missing', 400);
   const existing = await AudioFile.findOne({ session: session._id });
   if (existing) {
@@ -108,6 +111,7 @@ export async function saveAudio(req, id, file, durationSeconds) {
     storagePath: file.path,
     durationSeconds: Number.isFinite(durationSeconds) ? durationSeconds : 0,
   });
+  if (session.voiceRegistration && session.registrationStatus !== 'confirmed') { session.registrationStatus = 'pending'; session.registrationExtract = null; }
   session.inputSource = 'audio';
   session.status = 'audio_uploaded';
   session.durationSeconds = audio.durationSeconds;
@@ -128,6 +132,7 @@ export async function deleteAudio(req, id) {
   await Transcript.deleteOne({ session: session._id });
   await AiAnalysis.deleteOne({ session: session._id });
   await FollowUp.deleteMany({ session: session._id, source: 'ai', status: 'open' });
+  if (session.voiceRegistration && session.registrationStatus !== 'confirmed') { session.registrationStatus = 'pending'; session.registrationExtract = null; }
   session.inputSource = 'audio';
   session.status = 'in_progress';
   session.durationSeconds = 0;
@@ -164,6 +169,7 @@ export async function saveTranscriptText(req, id, text) {
     },
     { upsert: true, setDefaultsOnInsert: true },
   );
+  if (session.voiceRegistration && session.registrationStatus !== 'confirmed') { session.registrationStatus = 'pending'; session.registrationExtract = null; }
   session.inputSource = 'text';
   session.status = 'processing';
   session.processingError = '';

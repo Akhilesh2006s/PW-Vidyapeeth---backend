@@ -120,6 +120,11 @@ const sessionSchema = new mongoose.Schema(
     processingStartedAt: { type: Date, default: null },
     notes: { type: String, trim: true, default: '' },
     inputSource: { type: String, enum: ['audio', 'text'], default: 'audio' },
+    voiceRegistration: { type: Boolean, default: false },
+    recordingConsentAt: { type: Date, default: null },
+    registrationStatus: { type: String, enum: ['pending', 'review', 'confirmed', 'unavailable'], default: 'pending' },
+    registrationExtract: { type: mongoose.Schema.Types.Mixed, default: null },
+
   },
   { timestamps: true, collection: 'counselling_sessions' },
 );

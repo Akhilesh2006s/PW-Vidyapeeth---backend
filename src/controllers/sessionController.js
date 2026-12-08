@@ -1,3 +1,5 @@
+import { confirmVoiceRegistrationSchema } from '../validators/schemas.js';
+import { confirmVoiceRegistration as confirmRegistration } from '../services/voiceRegistrationService.js';
 import fs from 'fs';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { validate } from '../middleware/validate.js';
@@ -71,4 +73,9 @@ export const streamAudio = [validate(idSchema), asyncHandler(async (req, res) =>
   res.setHeader('Content-Type', audio.mimeType || 'application/octet-stream');
   res.setHeader('Content-Length', String(audio.sizeBytes || 0));
   fs.createReadStream(audio.storagePath).pipe(res);
+})];
+
+export const confirmVoiceRegistration = [validate(confirmVoiceRegistrationSchema), asyncHandler(async (req,res) => {
+  const data = await confirmRegistration(req,req.validated.params.id,req.validated.body);
+  res.json({data});
 })];

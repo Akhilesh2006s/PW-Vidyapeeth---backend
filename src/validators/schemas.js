@@ -156,13 +156,19 @@ export const updateAdmissionSchema = z.object({
 
 export const createSessionSchema = z.object({
   body: z.object({
-    studentName: z.string().trim().min(2).max(80),
-    parentName: z.string().trim().min(2).max(80),
+    studentName: z.string().trim().max(80).optional().default(''),
+    parentName: z.string().trim().max(80).optional().default(''),
+    voiceRegistration: z.boolean().optional().default(false),
+    recordingConsent: z.boolean().optional().default(false),
     language: language.optional(),
     title: z.string().trim().max(140).optional().default(''),
     notes: z.string().trim().max(2000).optional().default(''),
     studentId: objectId.optional(),
     parentId: objectId.optional(),
+  }).superRefine((body, ctx) => {
+    if (body.voiceRegistration ? (!body.recordingConsent || !!body.studentId || !!body.parentId) : (body.studentName.length < 2 || body.parentName.length < 2)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Names are required for manual sessions; voice registration requires consent and no preselected records" });
+    }
   }),
   params: z.object({}).passthrough(),
   query: z.object({}).passthrough(),
@@ -207,5 +213,19 @@ export const updateFollowUpSchema = z.object({
     action: z.string().trim().min(2).max(500).optional(),
     priority: priority.optional(),
     dueAt: z.union([z.string().min(4), z.null()]).optional(),
+  }),
+});
+
+export const confirmVoiceRegistrationSchema = z.object({
+  params: z.object({ id: objectId }),
+  query: z.object({}).passthrough(),
+  body: z.object({
+    studentName: z.string().trim().min(2).max(80),
+    parentName: z.string().trim().min(2).max(80),
+    grade: z.string().trim().min(1).max(40),
+    relation: z.enum(['mother', 'father', 'guardian', 'other']),
+    phone: z.string().trim().max(25).min(10),
+    targetProgram: z.string().trim().max(120).optional().default(''),
+    preferredLanguage: language.optional().default('mixed'),
   }),
 });
