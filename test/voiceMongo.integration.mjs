@@ -13,10 +13,14 @@ test('real isolated MongoDB: create, repeat, stage, conflict rollback', {skip:!u
     const body={studentName:'Test Student',parentName:'Test Parent',grade:'10',relation:'father',phone:'9876543210',preferredLanguage:'en',targetProgram:'JEE'};
     const make=()=>CounsellingSession.create({counsellor:owner,studentName:'Pending student',parentName:'Pending parent',title:'QA',voiceRegistration:true,recordingConsentAt:new Date(),registrationStatus:'review',status:'completed'});
     const first=await make();
-    const registered=await confirmVoiceRegistration(req,first._id,body);
+    first.status='processing'; await first.save();
+    const registered=await confirmVoiceRegistration(req,first._id,body,{automatic:true});
+    assert.equal(registered.status,'completed');
+    assert.equal(registered.registrationStatus,'confirmed');
     const admission=await Admission.create({counsellor:owner,student:registered.student,studentName:body.studentName,parentName:body.parentName,program:'JEE',stage:'offered'});
     const next=await make();
-    const repeated=await confirmVoiceRegistration(req,next._id,{...body,targetProgram:'NEET'});
+    next.status='processing'; await next.save();
+    const repeated=await confirmVoiceRegistration(req,next._id,{...body,targetProgram:'NEET'},{automatic:true});
     assert.equal(String(repeated.student),String(registered.student));
     assert.equal(String(repeated.admission),String(admission._id));
     assert.equal(await Parent.countDocuments(),1);
