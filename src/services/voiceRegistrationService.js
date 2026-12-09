@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CounsellingSession, Parent, Student, FollowUp } from '../models/index.js';
+import { CounsellingSession, Parent, Student, FollowUp, Admission } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { normalizePhone } from './ai/registration.js';
 import { escapeRegex } from '../utils/helpers.js';
@@ -37,6 +37,13 @@ export async function confirmVoiceRegistration(req, id, body) {
       [student] = await Student.create([{ fullName:body.studentName, grade:body.grade, targetProgram:body.targetProgram, preferredLanguage:body.preferredLanguage, counsellor:session.counsellor, parents:[parent._id] }], {session:tx});
     }
     await Parent.updateOne({_id:parent._id},{$addToSet:{students:student._id,counsellors:session.counsellor}},{session:tx});
+    // Only link an unambiguous existing application; never change its stage.
+    const admissions = await Admission.find({ counsellor:session.counsellor, $or:[
+      {student:student._id},
+      {student:null, studentName:exact(student.fullName), parentName:exact(parent.fullName)}
+    ] }).limit(2).session(tx);
+    if (admissions.length > 1) throw new AppError('Multiple applications match. Verify the application manually.',409);
+    session.admission = admissions[0]?._id || null;
     session.student = student._id;
     session.studentName = student.fullName;
     session.parentName = parent.fullName;
