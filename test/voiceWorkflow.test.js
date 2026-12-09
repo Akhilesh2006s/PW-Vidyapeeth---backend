@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSessionSchema } from '../src/validators/schemas.js';
+import { confirmVoiceRegistration } from '../src/services/voiceRegistrationService.js';
+import { StubAiProvider } from '../src/services/ai/stubProvider.js';
+import { extractRegistration } from '../src/services/ai/registration.js';
+const validate = body => createSessionSchema.safeParse({body,params:{},query:{}}).success;
+test('voice session requires no pre-registered identities',()=>assert.equal(validate({voiceRegistration:true,recordingConsent:true}),true));
+test('voice session rejects missing consent',()=>assert.equal(validate({voiceRegistration:true}),false));
+test('voice session rejects preselected student',()=>assert.equal(validate({voiceRegistration:true,recordingConsent:true,studentId:'aaaaaaaaaaaaaaaaaaaaaaaa'}),false));
+test('manual workflow still accepts names',()=>assert.equal(validate({studentName:'Sai Kumar',parentName:'Ramesh Kumar'}),true));
+test('manual workflow rejects missing names',()=>assert.equal(validate({}),false));
+test('admin cannot confirm voice registration',async()=>assert.rejects(confirmVoiceRegistration({user:{role:'admin'}},'x',{}),{statusCode:403}));
+test('invalid phone rejected before database write',async()=>assert.rejects(confirmVoiceRegistration({user:{role:'counsellor'},counsellor:{_id:'x'}},'x',{phone:'123'}),{statusCode:400}));
+test('stub cannot produce actual transcription',async()=>{const r=await new StubAiProvider().transcribe({language:'te'});assert.equal(r.isPlaceholder,true);assert.equal(r.text,'');});
+test('stub analysis stays placeholder',async()=>{const r=await new StubAiProvider().analyze({language:'en'});assert.equal(r.isPlaceholder,true);});
+test('unsupported relation rejected',()=>assert.deepEqual(extractRegistration({relation:{value:'uncle',evidence:'I am his uncle'}},'I am his uncle'),{}));
+test('unquoted number rejected',()=>assert.deepEqual(extractRegistration({phone:{value:'9876543210',evidence:'Hello'}},'Hello'),{}));
+test('hallucinated name with unrelated real evidence must be rejected',()=>assert.deepEqual(extractRegistration({studentName:{value:'Invented Name',evidence:'Hello'}},'Hello'),{}));
+
+test('15 guideline alignment preserves required points and fills missing entries', async()=>{
+  const {alignCoverage}=await import('../src/jobs/processSession.js');
+  const points=Array.from({length:15},(_,i)=>'Guideline '+String(i+1).padStart(2,'0'));
+  const covered=points.slice(0,9).map(point=>({point,evidence:'Example evidence'}));
+  const result=alignCoverage({coveredPoints:covered,missedPoints:[],summary:'Existing summary'},points);
+  assert.deepEqual(result.requiredPoints,points);
+  assert.equal(result.coveredPoints.length,9);
+  assert.equal(result.missedPoints.length,6);
+  assert.equal(result.summary,'Existing summary');
+  assert.match(result.businessLoss,/15 points.*9 were covered and 6 were missed/);
+});
+test('Telugu names must occur in their evidence',()=>{
+  assert.deepEqual(extractRegistration({studentName:{value:'సాయి',evidence:'నా పేరు రమేష్'}},'నా పేరు రమేష్'),{});
+});
