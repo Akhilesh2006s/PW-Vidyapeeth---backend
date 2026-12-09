@@ -32,3 +32,11 @@ test('15 guideline alignment preserves required points and fills missing entries
 test('Telugu names must occur in their evidence',()=>{
   assert.deepEqual(extractRegistration({studentName:{value:'సాయి',evidence:'నా పేరు రమేష్'}},'నా పేరు రమేష్'),{});
 });
+
+test('automatic registration requires complete extracted identity and valid phone',async()=>{
+  const {automaticRegistrationBody}=await import('../src/services/ai/registration.js');
+  const data=Object.fromEntries(Object.entries({studentName:'Sai Kumar',parentName:'Ramesh Kumar',grade:'10',relation:'father',phone:'9876543210'}).map(([key,value])=>[key,{value,evidence:value}]));
+  assert.equal(automaticRegistrationBody(data).phone,'+919876543210');
+  assert.equal(automaticRegistrationBody({...data,phone:null}),null);
+  assert.equal(automaticRegistrationBody({...data,parentName:null}),null);
+});
