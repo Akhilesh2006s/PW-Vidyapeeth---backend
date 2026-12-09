@@ -4,7 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { normalizePhone } from './ai/registration.js';
 import { escapeRegex } from '../utils/helpers.js';
 
-export async function confirmVoiceRegistration(req, id, body) {
+export async function confirmVoiceRegistration(req, id, body, { automatic = false } = {}) {
   if (req.user.role !== 'counsellor' || !req.counsellor) throw new AppError('Counsellor access required',403);
   const phone = normalizePhone(body.phone);
   if (!phone) throw new AppError('Enter a valid verified Indian mobile number', 400);
@@ -14,7 +14,7 @@ export async function confirmVoiceRegistration(req, id, body) {
     const session = await CounsellingSession.findOne({ _id:id, counsellor:req.counsellor?._id }).session(tx);
     if (!req.counsellor || !session || !session.voiceRegistration) throw new AppError('Voice registration session not found', 404);
     if (session.registrationStatus === 'confirmed') return session;
-    if (session.status !== 'completed' || !session.recordingConsentAt || !['review','unavailable'].includes(session.registrationStatus)) throw new AppError('Complete the counselling analysis first', 409);
+    if ((!automatic && session.status !== 'completed' || automatic && session.status !== 'processing') || !session.recordingConsentAt || !['review','unavailable'].includes(session.registrationStatus)) throw new AppError('Complete the counselling analysis first', 409);
     // Serialize confirmation of the same number across voice sessions.
     await mongoose.connection.collection('voice_registration_locks').updateOne({_id:phone},{$inc:{revision:1}},{upsert:true,session:tx});
     const candidates = await Parent.find({ phone: phonePattern }).session(tx);
@@ -50,6 +50,7 @@ export async function confirmVoiceRegistration(req, id, body) {
     session.parents = [parent._id];
     session.title = 'Counselling · ' + student.fullName;
     session.registrationStatus = 'confirmed';
+    if (automatic) { session.status = 'completed'; session.processingError = ''; session.endedAt = session.endedAt || new Date(); }
     await session.save({session:tx});
     await FollowUp.updateMany({session:session._id},{$set:{student:student._id,studentName:student.fullName}},{session:tx});
     return session;
