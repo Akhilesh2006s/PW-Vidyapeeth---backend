@@ -10,11 +10,14 @@ export function normalizePhone(value) {
 
 export function extractRegistration(raw, transcript) {
   const result = {};
+  if (typeof transcript !== 'string') return result;
+  const normalized = text => text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
   for (const [key, max] of Object.entries(fields)) {
     const field = raw?.[key];
     const value = typeof field?.value === 'string' ? field.value.trim() : '';
     const evidence = typeof field?.evidence === 'string' ? field.evidence.trim() : '';
     if (!value || value.length > max || !evidence || !transcript.includes(evidence)) continue;
+    if (['studentName','parentName','targetProgram'].includes(key) && !normalized(evidence).includes(normalized(value))) continue;
     if (key === 'relation' && !['mother','father','guardian','other'].includes(value)) continue;
     if (key === 'preferredLanguage' && !['en','te','mixed'].includes(value)) continue;
     if (key === 'phone' && (!normalizePhone(value) || !evidence.replace(/\D/g,'').includes(normalizePhone(value).slice(3)))) continue;
