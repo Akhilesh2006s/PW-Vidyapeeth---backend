@@ -192,7 +192,7 @@ function mentions(points, text) {
   });
 }
 
-function alignCoverage(analysis, requiredPoints) {
+export function alignCoverage(analysis, requiredPoints) {
   const coveredPoints = [...(analysis.coveredPoints || [])];
   const missedPoints = [...(analysis.missedPoints || [])];
   for (const point of requiredPoints) {
