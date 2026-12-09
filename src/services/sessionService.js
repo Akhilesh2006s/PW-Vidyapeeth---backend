@@ -76,6 +76,7 @@ export async function createSession(req, body) {
     notes: body.notes || '',
     voiceRegistration: Boolean(body.voiceRegistration),
     recordingConsentAt: body.voiceRegistration && body.recordingConsent ? new Date() : null,
+    ...(body.directCall ? { directCall: body.directCall } : {}),
     status: 'in_progress',
     startedAt: new Date(),
   });
@@ -90,9 +91,9 @@ export async function updateSession(req, id, body) {
   return session;
 }
 
-export async function saveAudio(req, id, file, durationSeconds) {
+export async function saveAudio(req, id, file, durationSeconds, recordingConsent = false) {
   const session = await loadSession(req, id);
-  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
+  if (session.directCall && !recordingConsent) throw new AppError('Confirm consent and recording identity before uploading this call', 400);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   if (session.voiceRegistration && session.registrationStatus === 'confirmed') throw new AppError('Registration already confirmed; create a new session for a new recording',409);
   if (!file) throw new AppError('Recording file is missing', 400);
@@ -113,18 +114,21 @@ export async function saveAudio(req, id, file, durationSeconds) {
     durationSeconds: Number.isFinite(durationSeconds) ? durationSeconds : 0,
   });
   if (session.voiceRegistration && session.registrationStatus !== 'confirmed') { session.registrationStatus = 'pending'; session.registrationExtract = null; }
+  if (session.directCall) session.recordingConsentAt = new Date();
   session.inputSource = 'audio';
-  session.status = 'audio_uploaded';
+  session.status = session.directCall ? 'processing' : 'audio_uploaded';
+  if (session.directCall) session.processingStartedAt = new Date();
   session.durationSeconds = audio.durationSeconds;
   session.processingError = '';
   session.endedAt = new Date();
   await session.save();
+  if (session.directCall) enqueueSessionProcessing(session._id);
   return AudioFile.findById(audio._id).select(audioPublicFields);
 }
 
 export async function deleteAudio(req, id) {
   const session = await loadSession(req, id);
-  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
+  if (session.directCall && session.registrationStatus === 'confirmed') throw new AppError('Registration is confirmed; create a new session for a new call', 409);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const audio = await AudioFile.findOne({ session: session._id });
   if (audio) {
@@ -135,6 +139,7 @@ export async function deleteAudio(req, id) {
   await AiAnalysis.deleteOne({ session: session._id });
   await FollowUp.deleteMany({ session: session._id, source: 'ai', status: 'open' });
   if (session.voiceRegistration && session.registrationStatus !== 'confirmed') { session.registrationStatus = 'pending'; session.registrationExtract = null; }
+  if (session.directCall) session.recordingConsentAt = null;
   session.inputSource = 'audio';
   session.status = 'in_progress';
   session.durationSeconds = 0;
@@ -153,7 +158,7 @@ export async function streamAudio(req, id) {
 
 export async function saveTranscriptText(req, id, text) {
   const session = await loadSession(req, id);
-  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
+  if (session.directCall) throw new AppError('Upload the consented call recording instead of a pasted transcript', 400);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const trimmed = String(text || '').trim();
   if (trimmed.length < 10) throw new AppError('Paste a longer conversation', 400);
@@ -184,7 +189,7 @@ export async function saveTranscriptText(req, id, text) {
 
 export async function beginProcessing(req, id) {
   const session = await loadSession(req, id);
-  if (session.phoneCallActive) throw new AppError('Phone call is still awaiting its recording',409);
+  if (session.directCall && !session.recordingConsentAt) throw new AppError('Confirm consent and upload the call recording before analysis', 400);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const pasted = session.inputSource === 'text' ? await Transcript.findOne({ session: session._id, source: 'text' }) : null;
   const audio = pasted ? null : await AudioFile.findOne({ session: session._id });

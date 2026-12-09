@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizePhone } from '../services/ai/registration.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const optionalEmail = z.union([z.string().trim().email(), z.literal('')]).optional();
@@ -160,13 +161,15 @@ export const createSessionSchema = z.object({
     parentName: z.string().trim().max(80).optional().default(''),
     voiceRegistration: z.boolean().optional().default(false),
     recordingConsent: z.boolean().optional().default(false),
+    directCall: z.object({ phone: z.string().trim().max(25).refine(v => /^(?:\+?91)?[6-9]\d{9}$/.test(v.replace(/[\s()-]/g,'')), 'Enter a valid Indian mobile number').transform(normalizePhone), contactRole: z.enum(['parent','student']) }).strict().optional(),
     language: language.optional(),
     title: z.string().trim().max(140).optional().default(''),
     notes: z.string().trim().max(2000).optional().default(''),
     studentId: objectId.optional(),
     parentId: objectId.optional(),
   }).superRefine((body, ctx) => {
-    if (body.voiceRegistration ? (!body.recordingConsent || !!body.studentId || !!body.parentId) : (body.studentName.length < 2 || body.parentName.length < 2)) {
+    if (body.directCall && !body.voiceRegistration) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Direct calls require AI voice registration" });
+    if (body.voiceRegistration ? ((!body.recordingConsent && !body.directCall) || !!body.studentId || !!body.parentId) : (body.studentName.length < 2 || body.parentName.length < 2)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Names are required for manual sessions; voice registration requires consent and no preselected records" });
     }
   }),
@@ -228,17 +231,4 @@ export const confirmVoiceRegistrationSchema = z.object({
     targetProgram: z.string().trim().max(120).optional().default(''),
     preferredLanguage: language.optional().default('mixed'),
   }),
-});
-
-
-export const startPhoneCallSchema = z.object({
-  body: z.object({
-    phone: z.string().trim().min(10).max(25),
-    contactRole: z.enum(['parent','student']).default('parent'),
-    language: language.default('mixed'),
-    recordingConsent: z.literal(true),
-    requestId: z.string().uuid(),
-  }),
-  params: z.object({}).passthrough(),
-  query: z.object({}).passthrough(),
 });
