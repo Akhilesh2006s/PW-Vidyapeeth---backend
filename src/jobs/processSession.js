@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { extractRegistration } from '../services/ai/registration.js';
+import { extractRegistration, automaticRegistrationBody } from '../services/ai/registration.js';
+import { confirmVoiceRegistration } from '../services/voiceRegistrationService.js';
 import { AppError } from '../utils/AppError.js';
 import {
   AiAnalysis,
@@ -172,6 +173,18 @@ export async function runSessionProcessing(sessionId) {
       );
     }
 
+    if (session.voiceRegistration && session.registrationStatus === 'review') {
+      const body = automaticRegistrationBody(session.registrationExtract);
+      if (body) {
+        await session.save(); // persist extraction while session remains processing
+        try {
+          await confirmVoiceRegistration({user:{role:'counsellor'},counsellor:{_id:session.counsellor}},session._id,body,{automatic:true});
+          return;
+        } catch (error) {
+          console.warn('Automatic registration requires review:', error.statusCode || 'database error');
+        }
+      }
+    }
     session.status = 'completed';
     session.processingError = '';
     session.endedAt = session.endedAt || new Date();
