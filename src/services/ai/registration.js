@@ -25,3 +25,11 @@ export function extractRegistration(raw, transcript) {
   }
   return result;
 }
+
+// Only complete, evidence-backed profiles qualify for unattended registration.
+export function automaticRegistrationBody(extracted) {
+  const value = key => extracted?.[key]?.value || '';
+  const body = {studentName:value('studentName'),parentName:value('parentName'),grade:value('grade'),relation:value('relation'),phone:normalizePhone(value('phone')),targetProgram:value('targetProgram'),preferredLanguage:value('preferredLanguage') || 'mixed'};
+  if (body.studentName.length < 2 || body.parentName.length < 2 || !body.grade || !body.phone || !['father','mother','guardian','other'].includes(body.relation)) return null;
+  return body;
+}
