@@ -92,6 +92,7 @@ export async function updateSession(req, id, body) {
 
 export async function saveAudio(req, id, file, durationSeconds) {
   const session = await loadSession(req, id);
+  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   if (session.voiceRegistration && session.registrationStatus === 'confirmed') throw new AppError('Registration already confirmed; create a new session for a new recording',409);
   if (!file) throw new AppError('Recording file is missing', 400);
@@ -123,6 +124,7 @@ export async function saveAudio(req, id, file, durationSeconds) {
 
 export async function deleteAudio(req, id) {
   const session = await loadSession(req, id);
+  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const audio = await AudioFile.findOne({ session: session._id });
   if (audio) {
@@ -151,6 +153,7 @@ export async function streamAudio(req, id) {
 
 export async function saveTranscriptText(req, id, text) {
   const session = await loadSession(req, id);
+  if (session.phoneCallState) throw new AppError('Phone counselling recordings are managed automatically',409);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const trimmed = String(text || '').trim();
   if (trimmed.length < 10) throw new AppError('Paste a longer conversation', 400);
@@ -181,6 +184,7 @@ export async function saveTranscriptText(req, id, text) {
 
 export async function beginProcessing(req, id) {
   const session = await loadSession(req, id);
+  if (session.phoneCallActive) throw new AppError('Phone call is still awaiting its recording',409);
   if (session.status === 'processing') throw new AppError('This session is already processing', 409);
   const pasted = session.inputSource === 'text' ? await Transcript.findOne({ session: session._id, source: 'text' }) : null;
   const audio = pasted ? null : await AudioFile.findOne({ session: session._id });
@@ -202,3 +206,4 @@ export async function getAnalysis(req, id) {
   await loadSession(req, id);
   return AiAnalysis.findOne({ session: id });
 }
+

@@ -174,7 +174,7 @@ export async function runSessionProcessing(sessionId) {
     }
 
     if (session.voiceRegistration && session.registrationStatus === 'review') {
-      const body = automaticRegistrationBody(session.registrationExtract);
+      const body = automaticRegistrationBody(session.registrationExtract, session.phoneCallState === 'imported' && session.phoneCallContact === 'parent' ? session.phoneCallNumber : '');
       if (body) {
         await session.save(); // persist extraction while session remains processing
         try {
@@ -234,3 +234,4 @@ export function alignCoverage(analysis, requiredPoints) {
     businessLoss,
   };
 }
+

@@ -124,12 +124,24 @@ const sessionSchema = new mongoose.Schema(
     recordingConsentAt: { type: Date, default: null },
     registrationStatus: { type: String, enum: ['pending', 'review', 'confirmed', 'unavailable'], default: 'pending' },
     registrationExtract: { type: mongoose.Schema.Types.Mixed, default: null },
+    phoneCallState: { type: String, enum: ['starting','queued','in-progress','awaiting-recording','imported','failed'], default: undefined },
+    phoneCallSid: { type: String, default: undefined },
+    phoneCallNumber: { type: String, default: undefined },
+    phoneCallContact: { type: String, enum: ['parent','student'], default: undefined },
+    phoneCallUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: undefined },
+    phoneCallRequestId: { type: String, default: undefined },
+    phoneCallActive: { type: Boolean, default: undefined },
+    phoneCallLeaseUntil: { type: Date, default: undefined },
+    phoneCallNextCheck: { type: Date, default: undefined },
 
   },
   { timestamps: true, collection: 'counselling_sessions' },
 );
 
 sessionSchema.index({ counsellor: 1, createdAt: -1 });
+sessionSchema.index({ counsellor: 1, phoneCallRequestId: 1 }, { unique: true, partialFilterExpression: { phoneCallRequestId: { $type: 'string' } } });
+sessionSchema.index({ counsellor: 1, phoneCallActive: 1 }, { unique: true, partialFilterExpression: { phoneCallActive: true } });
+sessionSchema.index({ phoneCallActive: 1, phoneCallNextCheck: 1 });
 
 const audioSchema = new mongoose.Schema(
   {
@@ -293,3 +305,4 @@ const referenceScriptSchema = new mongoose.Schema(
 );
 
 export const ReferenceScript = mongoose.model('ReferenceScript', referenceScriptSchema);
+

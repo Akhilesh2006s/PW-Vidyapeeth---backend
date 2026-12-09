@@ -1,3 +1,5 @@
+import { phoneCallAvailability, startPhoneCall } from '../services/phoneCallService.js';
+import { startPhoneCallSchema } from '../validators/schemas.js';
 import { confirmVoiceRegistrationSchema } from '../validators/schemas.js';
 import { confirmVoiceRegistration as confirmRegistration } from '../services/voiceRegistrationService.js';
 import fs from 'fs';
@@ -78,4 +80,14 @@ export const streamAudio = [validate(idSchema), asyncHandler(async (req, res) =>
 export const confirmVoiceRegistration = [validate(confirmVoiceRegistrationSchema), asyncHandler(async (req,res) => {
   const data = await confirmRegistration(req,req.validated.params.id,req.validated.body);
   res.json({data});
+})];
+
+
+export const getPhoneCallAvailability = [asyncHandler(async (req,res) => {
+  res.json({data:await phoneCallAvailability(req)});
+})];
+
+export const createPhoneCall = [validate(startPhoneCallSchema), asyncHandler(async (req,res) => {
+  const data = await startPhoneCall(req,req.validated.body);
+  res.status(201).json({data});
 })];

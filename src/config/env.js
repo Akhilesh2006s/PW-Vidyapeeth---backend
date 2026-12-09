@@ -52,6 +52,14 @@ export const env = {
     apiKey: process.env.DEEPGRAM_API_KEY || '',
     model: process.env.DEEPGRAM_MODEL || 'nova-3',
   },
+  exotel: {
+    accountSid: process.env.EXOTEL_ACCOUNT_SID || '',
+    apiKey: process.env.EXOTEL_API_KEY || '',
+    apiToken: process.env.EXOTEL_API_TOKEN || '',
+    callerId: process.env.EXOTEL_CALLER_ID || '',
+    host: process.env.EXOTEL_API_HOST || 'api.in.exotel.com',
+    recordingHosts: (process.env.EXOTEL_RECORDING_HOSTS || '').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),
+  },
   seed: {
     counsellorEmail: process.env.SEED_COUNSELLOR_EMAIL || 'counsellor@physicswallah.local',
     counsellorPassword: process.env.SEED_COUNSELLOR_PASSWORD || 'PhysicsWallah#2026',
@@ -74,3 +82,4 @@ export function assertRuntimeConfig() {
 export function aiConfigured() {
   return Boolean(env.ai.apiKey) && env.ai.provider !== 'stub';
 }
+

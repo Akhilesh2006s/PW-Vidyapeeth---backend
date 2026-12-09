@@ -229,3 +229,16 @@ export const confirmVoiceRegistrationSchema = z.object({
     preferredLanguage: language.optional().default('mixed'),
   }),
 });
+
+
+export const startPhoneCallSchema = z.object({
+  body: z.object({
+    phone: z.string().trim().min(10).max(25),
+    contactRole: z.enum(['parent','student']).default('parent'),
+    language: language.default('mixed'),
+    recordingConsent: z.literal(true),
+    requestId: z.string().uuid(),
+  }),
+  params: z.object({}).passthrough(),
+  query: z.object({}).passthrough(),
+});

@@ -18,6 +18,8 @@ import {
 } from '../controllers/recordsController.js';
 import {
   createSession,
+  createPhoneCall,
+  getPhoneCallAvailability,
   confirmVoiceRegistration,
   getAnalysis,
   getSession,
@@ -82,6 +84,8 @@ admissionRouter.patch('/:id', ...updateAdmission);
 export const sessionRouter = Router();
 sessionRouter.get('/', ...listSessions);
 sessionRouter.post('/', ...createSession);
+sessionRouter.get('/phone-call/config', ...getPhoneCallAvailability);
+sessionRouter.post('/phone-call', ...createPhoneCall);
 sessionRouter.get('/:id', ...getSession);
 sessionRouter.patch('/:id', ...updateSession);
 sessionRouter.post('/:id/audio', ...uploadAudio);
@@ -110,3 +114,4 @@ coverageRouter.delete('/:id', ...removePoint);
 export const referenceRouter = Router();
 referenceRouter.get('/', getReference);
 referenceRouter.put('/', ...saveReference);
+
